@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:habit_tracker_app/app/habit_app.dart';
 import 'package:habit_tracker_app/core/api/habit_api.dart';
 import 'package:habit_tracker_app/core/state/tracker.dart';
@@ -15,7 +16,10 @@ void main() {
     final email = 'mobile${DateTime.now().microsecondsSinceEpoch}@example.test';
     const password = 'Test-pass-123';
     HabitApi testApi() => HabitApi(sessionKey: email);
-    final model = Tracker(api: testApi());
+    final info = await PackageInfo.fromPlatform();
+    expect(info.version, isNotEmpty);
+    expect(info.buildNumber, isNotEmpty);
+    final model = Tracker(api: testApi(), info: info);
     Future<void> waitFor(String label) async {
       for (var i = 0; i < 120 && find.text(label).evaluate().isEmpty; i++) {
         await t.pump(const Duration(milliseconds: 100));
@@ -89,6 +93,10 @@ void main() {
     expect(restored.habits.single.note, 'Bach');
     await restored.preference('notifications', false);
     expect(restored.reminderStatus, ReminderStatus.off);
+    await restored.saveProfile('New display name', null);
+    await model.refreshFromServer();
+    expect(model.displayName, 'New display name');
+    expect(model.flags['notifications'], isFalse);
     await tap('Profile');
     await tap('Log out');
     await waitFor('Login');

@@ -16,10 +16,10 @@ class HabitList extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.scale, m = context.model;
     if (habits.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Text('No habits scheduled'),
+          padding: const EdgeInsets.all(32),
+          child: Text(context.tr('No habits scheduled')),
         ),
       );
     }

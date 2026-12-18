@@ -121,7 +121,7 @@ class HabitApi {
       throw ApiError(
         status == null
             ? 'Cannot reach Habit+. Check your connection and the API server.'
-            : 'Request failed ($status). Please try again.',
+            : 'Request failed. Please try again.',
       );
     }
   }

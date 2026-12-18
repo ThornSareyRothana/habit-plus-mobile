@@ -22,7 +22,9 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && context.model.online) authenticate(restore: true);
+      if (mounted && context.model.online && context.model.sessionEpoch == 0) {
+        authenticate(restore: true);
+      }
     });
   }
 
@@ -132,7 +134,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ],
                       ),
                       Text(
-                        'build streaks - stay on track',
+                        context.tr('build streaks - stay on track'),
                         style: font(
                           16 * s,
                           color: Colors.white,
@@ -170,7 +172,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       borderRadius: BorderRadius.circular(h),
                                     ),
                                     child: Text(
-                                      isReg ? 'Register' : 'Login',
+                                      context.tr(isReg ? 'Register' : 'Login'),
                                       style: font(20 * s, weight: strong),
                                     ),
                                   ),
@@ -204,11 +206,13 @@ class _AuthScreenState extends State<AuthScreen> {
                               if (i == (register ? 2 : 1)) submit();
                             },
                             decoration: InputDecoration(
-                              hintText: [
-                                online ? 'Email' : 'Username or Email',
-                                'Password',
-                                'Confirm Password',
-                              ][i],
+                              hintText: context.tr(
+                                [
+                                  online ? 'Email' : 'Username or Email',
+                                  'Password',
+                                  'Confirm Password',
+                                ][i],
+                              ),
                               hintStyle: font(
                                 20 * s,
                                 color: const Color(0xffbfbfbf),
@@ -244,7 +248,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           child: busy
                               ? const CircularProgressIndicator()
                               : Text(
-                                  register ? 'Register' : 'Login',
+                                  context.tr(register ? 'Register' : 'Login'),
                                   style: font(
                                     20 * s,
                                     color: const Color(0xff302876),
@@ -256,15 +260,17 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 16),
                       if (online)
                         Text(
-                          register
-                              ? 'Use at least 8 characters for your password.'
-                              : 'Sign in with your Habit+ email.',
+                          context.tr(
+                            register
+                                ? 'Use at least 8 characters for your password.'
+                                : 'Sign in with your Habit+ email.',
+                          ),
                           textAlign: TextAlign.center,
                           style: font(14, color: Colors.black54),
                         )
                       else ...[
                         Text(
-                          'OR',
+                          context.tr('OR'),
                           style: font(14, color: Colors.grey, weight: strong),
                         ),
                         const Spacer(),
@@ -366,21 +372,29 @@ class _AuthScreenState extends State<AuthScreen> {
                         onPressed: () => showDialog<void>(
                           context: context,
                           builder: (_) => online
-                              ? const AlertDialog(
-                                  title: Text('Your Habit+ data'),
+                              ? AlertDialog(
+                                  title: Text(context.tr('Your Habit+ data')),
                                   content: Text(
-                                    'Your account, habits, notes, check-ins, profile and settings are stored on the Habit+ server. A sign-in token is saved securely on this device. You can export your data or delete your account from Profile.',
+                                    context.tr(
+                                      'Your account, habits, notes, check-ins, profile and settings are stored on the Habit+ server. A sign-in token is saved securely on this device. You can export your data or delete your account from Profile.',
+                                    ),
                                   ),
                                 )
-                              : const AlertDialog(
-                                  title: Text('Habit+ demo'),
+                              : AlertDialog(
+                                  title: Text(context.tr('Habit+ demo')),
                                   content: Text(
-                                    'Sign-in is simulated. No passwords are saved. Habits and settings stay on this device unless you export them.',
+                                    context.tr(
+                                      'Sign-in is simulated. No passwords are saved. Habits and settings stay on this device unless you export them.',
+                                    ),
                                   ),
                                 ),
                         ),
                         child: Text(
-                          online ? 'How your data is stored' : 'About the demo',
+                          context.tr(
+                            online
+                                ? 'How your data is stored'
+                                : 'About the demo',
+                          ),
                           style: font(14 * s, weight: strong),
                         ),
                       ),

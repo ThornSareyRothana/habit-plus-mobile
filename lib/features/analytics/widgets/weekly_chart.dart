@@ -25,15 +25,7 @@ class WeeklyChart extends StatelessWidget {
             child: Builder(
               builder: (_) {
                 final fraction = heights[(weekday - m.today.weekday + 6) % 7];
-                final label = [
-                  'Mon',
-                  'Tue',
-                  'Wed',
-                  'Thu',
-                  'Fri',
-                  'Sat',
-                  'Sun',
-                ][weekday - 1];
+                final label = context.weekday(weekday, compact: green);
                 final active = weekday == m.today.weekday;
                 return Tooltip(
                   message: '${(fraction * 100).round()}%',
@@ -71,7 +63,7 @@ class WeeklyChart extends StatelessWidget {
                       const SizedBox(height: 8),
                       FittedBox(
                         child: Text(
-                          green ? label[0] : label,
+                          label,
                           style: font(
                             green ? 12 : 18 * s,
                             color: Colors.grey,

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import 'package:habit_tracker_app/core/localization/translations.dart';
 
 import 'package:habit_tracker_app/app/habit_app.dart';
 import 'package:habit_tracker_app/core/state/tracker.dart';
@@ -22,6 +25,66 @@ Future<void> tap(WidgetTester t, String label) async {
 }
 
 void main() {
+  test('Translations have every language and preserve all placeholders', () {
+    final slots = RegExp(r'\{\w+\}');
+    Set<String> keys(String s) => slots.allMatches(s).map((m) => m[0]!).toSet();
+    for (final entry in translations.entries) {
+      expect(entry.value, hasLength(languageCodes.length - 1));
+      for (final value in entry.value) {
+        expect(value, isNotEmpty);
+        expect(keys(value), keys(entry.key), reason: entry.key);
+      }
+    }
+  });
+
+  for (var i = 1; i < languageCodes.length; i++) {
+    testWidgets('Small screen and installed build in ${languageCodes[i]}', (
+      t,
+    ) async {
+      final info = PackageInfo(
+        appName: 'Habit+',
+        packageName: 'example.test',
+        version: '3.2.1',
+        buildNumber: '42',
+      );
+      final m = Tracker(info: info)..language = i;
+      String tr(String key) => translate(i, key);
+      await start(t, m, const Size(320, 568));
+      expect(find.text('Login'), findsNothing);
+      await tap(t, tr('Login'));
+      final original = m.habits.first;
+      await t.longPress(find.text('Morning\nrun'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextFormField), 'Keep my note');
+      await tap(t, tr('Done'));
+      expect(original.name, 'Morning run');
+      expect(original.note, 'Keep my note');
+      await tap(t, tr('Status'));
+      expect(find.text(tr('Weekly completion')), findsOneWidget);
+      await tap(t, tr('Add'));
+      await tap(t, tr('Custom'));
+      await tap(t, tr('Profile'));
+      await t.drag(find.byType(ListView).last, const Offset(0, -650));
+      await t.pumpAndSettle();
+      expect(find.text('Habit+'), findsOneWidget);
+      expect(
+        find.text(
+          translate(i, 'Version {version} (Build {build})', {
+            'version': '3.2.1',
+            'build': '42',
+          }),
+        ),
+        findsOneWidget,
+      );
+      await tap(t, tr('Privacy & Security'));
+      expect(
+        find.text(tr('Cover Habit+ when you leave the app')),
+        findsOneWidget,
+      );
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets(
     'Splash, register, daily progress, add, status and settings flow',
     (t) async {
@@ -60,7 +123,7 @@ void main() {
       await tap(t, 'Export data');
       await t.pump(const Duration(seconds: 2));
       await t.pumpAndSettle();
-      expect(find.text('habitual-export.json'), findsOneWidget);
+      expect(find.text('habit-plus-export.json'), findsOneWidget);
       await tap(t, 'Done');
       await tap(t, 'Privacy & Security');
       await tap(t, 'Delete account');
@@ -71,6 +134,11 @@ void main() {
       await tap(t, 'Languages');
       await tap(t, 'Khmer');
       expect(m.language, 1);
+      expect(find.text('ភាសាកម្មវិធី'), findsOneWidget);
+      await t.tap(find.byIcon(Icons.chevron_left));
+      await t.pumpAndSettle();
+      expect(find.text('ការកំណត់'), findsOneWidget);
+      expect(find.text('ប្រវត្តិរូប'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     },
   );

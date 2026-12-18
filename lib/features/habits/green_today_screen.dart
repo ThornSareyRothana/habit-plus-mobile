@@ -45,7 +45,10 @@ class GreenTodayScreen extends StatelessWidget {
                 Icons.local_fire_department_outlined,
                 color: Colors.deepOrangeAccent,
               ),
-              Text('${m.best} days', style: font(15, color: Colors.deepOrange)),
+              Text(
+                context.tr('{count} days', {'count': m.best}),
+                style: font(15, color: Colors.deepOrange),
+              ),
             ],
           ),
         ),
@@ -61,17 +64,22 @@ class GreenTodayScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Today’s Progress',
+                      context.tr('Today’s Progress'),
                       style: font(20, color: Colors.white, weight: bold),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'You’re well on your way. Complete your habits to keep the streak going!',
+                      context.tr(
+                        'You’re well on your way. Complete your habits to keep the streak going!',
+                      ),
                       style: font(13, color: Colors.white),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${m.done} of ${m.scheduled.length} habits done',
+                      context.tr('{done} of {total} habits done', {
+                        'done': m.done,
+                        'total': m.scheduled.length,
+                      }),
                       style: font(13, color: Colors.white, weight: bold),
                     ),
                   ],
@@ -103,7 +111,10 @@ class GreenTodayScreen extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Today’s Routine', style: font(21, weight: bold)),
+              child: Text(
+                context.tr('Today’s Routine'),
+                style: font(21, weight: bold),
+              ),
             ),
             Text(MaterialLocalizations.of(context).formatShortMonthDay(now)),
           ],
@@ -140,7 +151,9 @@ class GreenTodayScreen extends StatelessWidget {
                         : null,
                   ),
                 ),
-                subtitle: Text(h.days.length == 7 ? 'Daily' : 'Custom'),
+                subtitle: Text(
+                  context.tr(h.days.length == 7 ? 'Daily' : 'Custom'),
+                ),
                 trailing: Icon(
                   h.dates.contains(now)
                       ? Icons.check_circle

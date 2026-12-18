@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:habit_tracker_app/app/routes.dart';
 import 'package:habit_tracker_app/core/context_extensions.dart';
 import 'package:habit_tracker_app/core/theme/app_theme.dart';
 import 'package:habit_tracker_app/core/state/reminders.dart';
@@ -119,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Column(
               children: [
-                Text(m.reminderStatus.message!, style: font(13)),
+                Text(context.tr(m.reminderStatus.message!), style: font(13)),
                 if (m.reminderStatus != ReminderStatus.limited)
                   TextButton(
                     onPressed: () => context.saveChange(
@@ -129,9 +128,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     child: Text(
-                      m.reminderStatus == ReminderStatus.approximate
-                          ? 'Allow precise alarms'
-                          : 'Check notification permission',
+                      context.tr(
+                        m.reminderStatus == ReminderStatus.approximate
+                            ? 'Allow precise alarms'
+                            : 'Check notification permission',
+                      ),
                     ),
                   ),
               ],
@@ -206,25 +207,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingRow(
             'Log out',
             Icons.logout,
-            tap: () async {
-              if (await context.saveChange(() => m.signOut()) &&
-                  context.mounted) {
-                Navigator.of(
-                  context,
-                ).pushNamedAndRemoveUntil(AppRoutes.auth, (_) => false);
-              }
-            },
+            tap: () => context.saveChange(() => m.signOut()),
           ),
         ],
         SizedBox(height: 6 * s),
         Center(
           child: Text(
-            'Habitual App',
+            'Habit+',
             style: font(15 * s, color: green ? mint : violet),
           ),
         ),
         const SizedBox(height: 6),
-        Center(child: Text('Version 2.4.0 (Build 9051)', style: font(10 * s))),
+        if (m.info case final info?)
+          Center(
+            child: Text(
+              context.tr('Version {version} (Build {build})', {
+                'version': info.version,
+                'build': info.buildNumber,
+              }),
+              style: font(10 * s),
+            ),
+          ),
       ],
     );
   }

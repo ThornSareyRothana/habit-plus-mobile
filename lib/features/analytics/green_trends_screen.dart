@@ -29,7 +29,7 @@ class GreenTrendsScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    label,
+                    context.tr(label),
                     style: font(11, color: Colors.black54, weight: bold),
                   ),
                 ),
@@ -48,7 +48,10 @@ class GreenTrendsScreen extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Your Trends', style: font(26, weight: bold)),
+              child: Text(
+                context.tr('Your Trends'),
+                style: font(26, weight: bold),
+              ),
             ),
             const Icon(Icons.calendar_today_outlined),
           ],
@@ -64,7 +67,7 @@ class GreenTrendsScreen extends StatelessWidget {
             const SizedBox(width: 12),
             stat(
               'BEST STREAK',
-              '${m.best} Days',
+              context.tr('{count} days', {'count': m.best}),
               Icons.local_fire_department_outlined,
             ),
           ],
@@ -76,9 +79,12 @@ class GreenTrendsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('This Week’s Activity', style: font(20, weight: bold)),
+              Text(
+                context.tr('This Week’s Activity'),
+                style: font(20, weight: bold),
+              ),
               const SizedBox(height: 10),
-              const Text('Completion rate for the last 7 days'),
+              Text(context.tr('Completion rate for the last 7 days')),
               const SizedBox(height: 28),
               const WeeklyChart(),
             ],
@@ -91,12 +97,15 @@ class GreenTrendsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Monthly Overview', style: font(19, weight: bold)),
+              Text(
+                context.tr('Monthly Overview'),
+                style: font(19, weight: bold),
+              ),
               const SizedBox(height: 20),
               Row(
                 children: [
-                  const Expanded(child: Text('Completed habits')),
-                  Text('$count times'),
+                  Expanded(child: Text(context.tr('Completed habits'))),
+                  Text(context.tr('{count} times', {'count': count})),
                 ],
               ),
               const SizedBox(height: 16),
@@ -104,8 +113,8 @@ class GreenTrendsScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Expanded(child: Text('Current streak')),
-                  Text('${m.best} days'),
+                  Expanded(child: Text(context.tr('Current streak'))),
+                  Text(context.tr('{count} days', {'count': m.best})),
                 ],
               ),
             ],

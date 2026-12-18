@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:habit_tracker_app/core/api/habit_api.dart';
+import 'package:habit_tracker_app/core/localization/translations.dart';
 import 'package:habit_tracker_app/core/models/habit.dart';
 import 'package:habit_tracker_app/core/utils/dates.dart';
 import 'package:habit_tracker_app/core/state/device_auth.dart';
@@ -12,13 +15,18 @@ import 'package:habit_tracker_app/core/state/reminders.dart';
 class Tracker extends ChangeNotifier {
   Tracker({
     this.api,
+    this.info,
+    this.languagePrefs,
     this.prefs,
     this.reminders,
     this.deviceAuth,
     this.green = false,
     DateTime? now,
   }) : today = day(now ?? DateTime.now()) {
-    if (api != null) return;
+    if (api != null) {
+      language = languagePrefs?.getInt('loginLanguage') ?? 0;
+      return;
+    }
     final profile = prefs?.getString(_profileKey);
     if (profile != null) {
       final data = jsonDecode(profile) as Map<String, dynamic>;
@@ -64,7 +72,11 @@ class Tracker extends ChangeNotifier {
       }
     }
   }
+  final PackageInfo? info;
+  final SharedPreferences? languagePrefs;
   final SharedPreferences? prefs;
+  int _sessionEpoch = 0;
+  int get sessionEpoch => _sessionEpoch;
   final HabitApi? api;
   bool get online => api != null;
   String? email;
@@ -87,7 +99,7 @@ class Tracker extends ChangeNotifier {
     if (auth == null) {
       throw const ApiError('Device authentication is unavailable.');
     }
-    await auth.verify(reason);
+    await auth.verify(translate(language, reason));
   }
 
   Future<void> unlock() async {
@@ -109,6 +121,7 @@ class Tracker extends ChangeNotifier {
           List.of(habits),
           enabled: email != null && flags['notifications']!,
           quiet: flags['quiet']!,
+          language: language,
           private: flags['lock']!,
           request: request,
           precise: precise,
@@ -122,6 +135,24 @@ class Tracker extends ChangeNotifier {
   }
 
   bool _writing = false;
+  bool _refreshPending = false;
+
+  // A lifecycle event can arrive while a permission prompt or a save is open.
+  Future<void> refreshFromServer() async {
+    if (!online || email == null) return;
+    if (locked) return;
+    if (_writing) {
+      _refreshPending = true;
+      return;
+    }
+    _refreshPending = false;
+    try {
+      await perform(reload);
+    } on ApiError catch (error) {
+      // Keep the last complete snapshot and its alarms on connection failures.
+      if (!error.expired) await syncReminders();
+    }
+  }
 
   Future<void> perform(Future<void> Function() action) async {
     if (_writing) {
@@ -138,6 +169,7 @@ class Tracker extends ChangeNotifier {
       rethrow;
     } finally {
       _writing = false;
+      if (_refreshPending && !locked) unawaited(refreshFromServer());
     }
   }
 
@@ -151,6 +183,7 @@ class Tracker extends ChangeNotifier {
     _avatar = account['photo'] == null ? null : base64Decode(account['photo']);
     final settings = account['settings'];
     language = settings['language'];
+    languagePrefs?.setInt('loginLanguage', language);
     unit = settings['unit'];
     flags.updateAll((key, _) => settings[key] as bool);
     _locked = flags['lock']! && (needsLock || _locked);
@@ -166,7 +199,12 @@ class Tracker extends ChangeNotifier {
       if (delete) {
         await api!.request('DELETE', '/me');
       } else {
-        await api!.request('POST', '/logout');
+        try {
+          await api!.request('POST', '/logout');
+        } on ApiError {
+          // Recovery must also work when this device cannot reach the server.
+          if (!locked) rethrow;
+        }
       }
       await api!.forget();
     }
@@ -188,10 +226,11 @@ class Tracker extends ChangeNotifier {
       );
       habit = Habit.fromJson(result['data']);
     }
-    if (id == null) {
+    final index = id == null ? -1 : habits.indexWhere((h) => h.id == id);
+    if (index < 0) {
       habits.insert(0, habit);
     } else {
-      habits[habits.indexWhere((h) => h.id == id)] = habit;
+      habits[index] = habit;
     }
     save();
     await syncReminders(request: true);
@@ -201,13 +240,19 @@ class Tracker extends ChangeNotifier {
     if (api != null) {
       await api!.request('PATCH', '/habits/${habit.id}', {'note': note});
     }
-    habit.note = note;
+    if (online) {
+      final index = habits.indexWhere((h) => h.id == habit.id);
+      if (index < 0) return reload();
+      habits[index].note = note;
+    } else {
+      habit.note = note;
+    }
     save();
   }
 
   Future<void> remove(Habit habit) async {
     if (api != null) await api!.request('DELETE', '/habits/${habit.id}');
-    habits.remove(habit);
+    habits.removeWhere((h) => online ? h.id == habit.id : h == habit);
     save();
     await syncReminders();
   }
@@ -229,11 +274,15 @@ class Tracker extends ChangeNotifier {
       unit = value as int;
     } else if (key == 'language') {
       language = value as int;
+      languagePrefs?.setInt('loginLanguage', language);
     } else {
       flags[key] = value as bool;
     }
     save();
-    if (key == 'notifications' || key == 'quiet' || key == 'lock') {
+    if (key == 'language' ||
+        key == 'notifications' ||
+        key == 'quiet' ||
+        key == 'lock') {
       await syncReminders(request: key == 'notifications' && value == true);
     }
   }
@@ -290,6 +339,7 @@ class Tracker extends ChangeNotifier {
     final now = day(DateTime.now());
     if (now != today) {
       today = now;
+      unawaited(syncReminders());
       notifyListeners();
     }
   }
@@ -323,6 +373,7 @@ class Tracker extends ChangeNotifier {
       h.dates.add(date);
     }
     save();
+    await syncReminders();
   }
 
   void clear() {
@@ -331,12 +382,15 @@ class Tracker extends ChangeNotifier {
   }
 
   void _reset() {
+    _sessionEpoch++;
+    _refreshPending = false;
     _locked = false;
     email = null;
     _displayName = null;
     _avatar = null;
     habits.clear();
-    unit = language = 0;
+    unit = 0;
+    if (!online) language = 0;
     flags.updateAll((k, v) => k == 'notifications');
     save();
   }

@@ -24,7 +24,7 @@ class _ExportScreenState extends State<ExportScreen> {
   double progress = 0;
   Timer? timer;
   Uint8List? result;
-  String get filename => 'habitual-export.${formats[format].toLowerCase()}';
+  String get filename => 'habit-plus-export.${formats[format].toLowerCase()}';
   @override
   void dispose() {
     timer?.cancel();
@@ -88,7 +88,11 @@ class _ExportScreenState extends State<ExportScreen> {
           fileName: filename,
           bytes: result!,
         );
-        if (mounted && path != null) context.message('Saved $filename');
+        if (mounted && path != null) {
+          context.message(
+            context.tr('Saved {filename}', {'filename': filename}),
+          );
+        }
       }
     } catch (e) {
       if (mounted) context.message('Could not open the file dialog.');

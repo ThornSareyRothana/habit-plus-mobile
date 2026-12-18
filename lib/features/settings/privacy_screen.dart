@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:habit_tracker_app/app/routes.dart';
 import 'package:habit_tracker_app/core/context_extensions.dart';
 import 'package:habit_tracker_app/core/theme/app_theme.dart';
 import 'package:habit_tracker_app/core/widgets/action_button.dart';
@@ -62,13 +61,7 @@ class PrivacyScreen extends StatelessWidget {
     if (answer == 'export') context.open(const ExportScreen());
     if (answer == 'delete') {
       final m = context.model;
-      if (!await context.saveChange(() => m.signOut(delete: true)) ||
-          !context.mounted) {
-        return;
-      }
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(AppRoutes.auth, (_) => false);
+      await context.saveChange(() => m.signOut(delete: true));
     }
   }
 
@@ -118,7 +111,7 @@ class PrivacyScreen extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             context.model.online
-                ? 'Your habits and notes are saved to your account.'
+                ? context.tr('Your habits and notes are saved to your account.')
                 : context.tr('No habit names or notes are ever sent'),
             style: font(14, color: Colors.black54),
           ),

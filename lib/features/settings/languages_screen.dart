@@ -30,7 +30,7 @@ class LanguagesScreen extends StatelessWidget {
                       context.saveChange(() => m.preference('language', i));
                     },
                     title: Text(names[i], style: font(19, weight: bold)),
-                    subtitle: Text(english[i]),
+                    subtitle: Text(context.tr(english[i])),
                     trailing: i == m.language
                         ? const Icon(Icons.check, color: violet)
                         : null,

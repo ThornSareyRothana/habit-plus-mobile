@@ -5,21 +5,30 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:habit_tracker_app/core/localization/translations.dart';
 import 'package:habit_tracker_app/core/models/habit.dart';
+import 'package:habit_tracker_app/core/utils/dates.dart';
 
-typedef Reminder = ({String body, tz.TZDateTime next, bool daily});
+typedef Reminder = ({String body, tz.TZDateTime next, bool daily, bool repeat});
 
 List<Reminder> planReminders(
   List<Habit> habits,
   tz.TZDateTime now, {
   required bool quiet,
   required bool private,
+  int language = 0,
 }) {
   final plan = <Reminder>[];
   for (final habit in habits) {
     final hour = habit.reminder ~/ 60, minute = habit.reminder % 60;
     if (quiet && (hour >= 22 || hour < 7)) continue;
-    final daily = habit.days.length == 7;
+    final body = private
+        ? translate(language, 'Time for your habit.')
+        : translate(language, 'Time for {habit}', {'habit': habit.name});
+    final skipToday =
+        habit.dates.contains(day(now)) &&
+        habit.reminder > now.hour * 60 + now.minute;
+    final daily = habit.days.length == 7 && !skipToday;
     for (final weekday in daily ? [0] : habit.days) {
       var offset = daily ? 0 : (weekday - now.weekday) % 7;
       tz.TZDateTime occurrence() => tz.TZDateTime(
@@ -31,11 +40,20 @@ List<Reminder> planReminders(
         minute,
       );
       if (!occurrence().isAfter(now)) offset += daily ? 1 : 7;
-      plan.add((
-        next: occurrence(),
-        daily: daily,
-        body: private ? 'Time for your habit.' : 'Time for ${habit.name}',
-      ));
+      // Native calendar repeats ignore the start date. Keep other weekdays
+      // recurring and bridge the skipped weekday until the next sync.
+      if (skipToday && offset == 0) {
+        for (offset = 7; offset <= 8 * 7; offset += 7) {
+          plan.add((
+            next: occurrence(),
+            daily: false,
+            repeat: false,
+            body: body,
+          ));
+        }
+      } else {
+        plan.add((next: occurrence(), daily: daily, repeat: true, body: body));
+      }
     }
   }
   return plan..sort((a, b) => a.next.compareTo(b.next));
@@ -108,6 +126,7 @@ class Reminders {
     required bool private,
     bool request = false,
     bool precise = false,
+    int language = 0,
   }) async {
     await _init();
     if (!enabled) {
@@ -132,6 +151,7 @@ class Reminders {
       tz.TZDateTime.now(zone),
       quiet: quiet,
       private: private,
+      language: language,
     );
     final limit = Platform.isIOS ? 64 : 450;
     // This app only owns habit reminders. Replacing them removes deleted
@@ -144,21 +164,23 @@ class Reminders {
         title: 'Habit+',
         body: reminder.body,
         scheduledDate: reminder.next,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'habit_reminders',
-            'Habit reminders',
+            translate(language, 'Habit reminders'),
             importance: Importance.high,
             priority: Priority.high,
             category: AndroidNotificationCategory.reminder,
           ),
-          iOS: DarwinNotificationDetails(
+          iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentSound: true,
             presentBanner: true,
           ),
         ),
-        matchDateTimeComponents: reminder.daily
+        matchDateTimeComponents: !reminder.repeat
+            ? null
+            : reminder.daily
             ? DateTimeComponents.time
             : DateTimeComponents.dayOfWeekAndTime,
         androidScheduleMode: exact

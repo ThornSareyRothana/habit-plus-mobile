@@ -21,6 +21,7 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   bool _away = false;
   bool _paused = false;
   bool _busy = false;
+  bool _refreshAfterUnlock = false;
   bool _wasLocked = false;
   String? _error;
 
@@ -67,7 +68,10 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
     }
     if (resumed) {
       model.refresh();
-      if (_paused && model.email != null) unawaited(model.syncReminders());
+      if (_paused) {
+        _refreshAfterUnlock = model.locked;
+        if (!model.locked) unawaited(model.refreshFromServer());
+      }
       _paused = false;
       if (model.locked) _promptAfterFrame();
     }
@@ -81,7 +85,24 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
     });
     try {
       await model.unlock();
-      if (_paused) model.lock();
+      if (_paused) {
+        model.lock();
+      } else if (_refreshAfterUnlock) {
+        _refreshAfterUnlock = false;
+        unawaited(model.refreshFromServer());
+      }
+    } on ApiError catch (error) {
+      _error = error.message;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _logOut() async {
+    if (_busy || !model.locked) return;
+    setState(() => _busy = true);
+    try {
+      await model.perform(() => model.signOut());
     } on ApiError catch (error) {
       _error = error.message;
     } finally {
@@ -126,14 +147,22 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
                       if (model.locked && !_away) ...[
                         const SizedBox(height: 12),
                         Text(
-                          _error ?? 'Verify your identity to continue.',
+                          context.tr(
+                            _error ?? 'Verify your identity to continue.',
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 24),
                         FilledButton.icon(
                           onPressed: _busy ? null : _unlock,
                           icon: const Icon(Icons.fingerprint),
-                          label: Text(_busy ? 'Verifying…' : 'Unlock Habit+'),
+                          label: Text(
+                            context.tr(_busy ? 'Verifying…' : 'Unlock Habit+'),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _busy ? null : _logOut,
+                          child: Text(context.tr('Log out')),
                         ),
                       ],
                     ],

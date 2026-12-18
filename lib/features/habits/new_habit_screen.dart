@@ -219,11 +219,11 @@ class _NewHabitScreenState extends State<NewHabitScreen> {
           Row(
             children: [
               BackButton(onPressed: widget.finish),
-              const Expanded(
+              Expanded(
                 child: Center(
                   child: Text(
-                    'Create New Habit',
-                    style: TextStyle(fontSize: 20, fontWeight: bold),
+                    context.tr('Create New Habit'),
+                    style: const TextStyle(fontSize: 20, fontWeight: bold),
                   ),
                 ),
               ),
@@ -336,7 +336,7 @@ class _NewHabitScreenState extends State<NewHabitScreen> {
                   children: [
                     for (int i = 1; i <= 7; i++)
                       pill(
-                        ['M', 'T', 'W', 'TH', 'F', 'S', 'S'][i - 1],
+                        context.weekday(i, compact: true),
                         schedule == 3 && days.contains(i),
                         () => setState(() {
                           if (schedule != 3) days.clear();

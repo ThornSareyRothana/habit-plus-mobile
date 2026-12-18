@@ -11,9 +11,7 @@ Future<void> showHabit(BuildContext context, Habit habit) async {
     hour: habit.reminder ~/ 60,
     minute: habit.reminder % 60,
   );
-  final days = habit.days
-      .map((d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1])
-      .join(' · ');
+  final days = habit.days.map(context.weekday).join(' · ');
   var note = habit.note;
   final saved = await showDialog<String>(
     context: context,
@@ -31,7 +29,7 @@ Future<void> showHabit(BuildContext context, Habit habit) async {
               TextButton.icon(
                 onPressed: () => Navigator.pop(c, 'edit'),
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit habit'),
+                label: Text(c.tr('Edit habit')),
               ),
             const SizedBox(height: 16),
             TextFormField(
@@ -48,7 +46,10 @@ Future<void> showHabit(BuildContext context, Habit habit) async {
         if (m.online)
           TextButton(
             onPressed: () => Navigator.pop(c, 'delete'),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: Text(
+              c.tr('Delete'),
+              style: const TextStyle(color: Colors.red),
+            ),
           ),
         TextButton(
           onPressed: () => Navigator.pop(c),
@@ -80,18 +81,21 @@ Future<void> showHabit(BuildContext context, Habit habit) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Delete habit?'),
+        title: Text(c.tr('Delete habit?')),
         content: Text(
-          'This will permanently remove “${habit.name}” and all its check-ins.',
+          c.tr(
+            'This will permanently remove “{habit}” and all its check-ins.',
+            {'habit': habit.name},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
+            child: Text(c.tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
+            child: Text(c.tr('Delete')),
           ),
         ],
       ),

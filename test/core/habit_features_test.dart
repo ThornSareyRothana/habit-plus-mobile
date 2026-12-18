@@ -4,6 +4,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:habit_tracker_app/app/lock_gate.dart';
+import 'package:habit_tracker_app/app/habit_app.dart';
 import 'package:habit_tracker_app/core/api/habit_api.dart';
 import 'package:habit_tracker_app/core/models/habit.dart';
 import 'package:habit_tracker_app/core/state/device_auth.dart';
@@ -25,7 +26,17 @@ class _Api extends HabitApi {
   bool locked = false;
   bool expired = false;
   @override
-  Future<void> forget() async {}
+  Future<void> forget() async {
+    forgotten = true;
+  }
+
+  bool forgotten = false;
+  bool offline = false;
+  String name = 'Reader';
+  int reads = 0;
+
+  @override
+  Future<bool> restore() async => !forgotten;
 
   @override
   Future<Map<String, dynamic>> request(
@@ -34,11 +45,13 @@ class _Api extends HabitApi {
     Map<String, dynamic>? body,
     bool anonymous = false,
   ]) async {
+    if (offline) throw const ApiError('Offline');
     if (expired) throw const ApiError('Expired', expired: true);
     if (path == '/me') {
+      if (method == 'GET') reads++;
       locked = body?['settings']?['lock'] ?? locked;
       return {
-        'name': 'Reader',
+        'name': name,
         'email': 'reader@example.test',
         'settings': {
           'language': 0,
@@ -63,6 +76,7 @@ class _Api extends HabitApi {
 
 class _Schedule implements Reminders {
   List<Habit> scheduled = [];
+  int syncCount = 0;
   bool blocked = false, hidden = false;
   @override
   Future<ReminderStatus> sync(
@@ -72,7 +86,9 @@ class _Schedule implements Reminders {
     required bool private,
     bool request = false,
     bool precise = false,
+    int language = 0,
   }) async {
+    syncCount++;
     scheduled = enabled && !blocked ? habits : [];
     hidden = private;
     if (!enabled) return ReminderStatus.off;
@@ -82,6 +98,101 @@ class _Schedule implements Reminders {
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
+
+  test('Early check-ins skip today, but keep future days and undo', () async {
+    final now = tz.TZDateTime(tz.getLocation('Asia/Phnom_Penh'), 2026, 1, 5, 7);
+    final schedule = _Schedule();
+    final m = Tracker(api: _Api(), reminders: schedule, now: now);
+    await m.reload();
+    await m.saveHabit(Habit('Read', 0, created: m.today));
+    final habit = m.habits.single;
+    final before = schedule.syncCount;
+    await m.toggle(habit);
+    expect(schedule.syncCount, before + 1);
+    List<Reminder> plan(Habit h) =>
+        planReminders([h], now, quiet: false, private: false, language: 3);
+    final alerts = plan(habit);
+    expect(alerts.first.body, '该做「Read」了');
+    expect(alerts.first.next.day, 6);
+    expect(alerts.where((r) => r.repeat).length, 6);
+    expect(
+      alerts
+          .where((r) => r.repeat)
+          .every((r) => !r.daily && r.next.weekday != now.weekday),
+      isTrue,
+    );
+    final weekly = plan(
+      Habit('Read', 0, created: m.today, days: [1, 3], dates: habit.dates),
+    );
+    expect(weekly.first.next.day, 7);
+    expect(weekly[1].next.day, 12);
+    expect(weekly[1].repeat, isFalse);
+    await m.toggle(habit);
+    expect(schedule.syncCount, before + 2);
+    expect(plan(habit).single.daily, isTrue);
+    expect(plan(habit).single.next.day, 5);
+  });
+
+  testWidgets('Locked offline sign-out clears saved login and private routes', (
+    t,
+  ) async {
+    final api = _Api()..locked = true;
+    final schedule = _Schedule();
+    final m = Tracker(api: api, reminders: schedule, deviceAuth: _Auth());
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpWidget(HabitApp(m));
+    await t.pumpAndSettle();
+    expect(find.text('Cancelled'), findsOneWidget);
+    await m.saveHabit(Habit('Private', 0, created: m.today));
+    api.offline = true;
+    await t.tap(find.text('Log out'));
+    await t.pumpAndSettle();
+    expect(api.forgotten, isTrue);
+    expect(schedule.scheduled, isEmpty);
+    expect(m.email, isNull);
+    expect(m.habits, isEmpty);
+    expect(find.text('Login'), findsWidgets);
+    expect(Navigator.of(t.element(find.text('Login').first)).canPop(), isFalse);
+  });
+
+  testWidgets(
+    'Resume reloads remote changes, keeps offline data and exits on expiry',
+    (t) async {
+      final api = _Api();
+      final m = Tracker(api: api);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpWidget(HabitApp(m));
+      await t.pumpAndSettle();
+      Future<void> resume() async {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          t.binding.handleAppLifecycleStateChanged(state);
+          await t.pump();
+        }
+        await t.pumpAndSettle();
+      }
+
+      expect(m.displayName, 'Reader');
+      api.name = 'Changed';
+      await resume();
+      expect(m.displayName, 'Changed');
+      expect(api.reads, 2);
+      api.offline = true;
+      await resume();
+      expect(m.displayName, 'Changed');
+      api.offline = false;
+      api.expired = true;
+      await resume();
+      expect(m.email, isNull);
+      expect(find.text('Login'), findsWidgets);
+    },
+  );
 
   test(
     'Schedule edits preserve previous weekdays, misses and old check-ins',
@@ -201,7 +312,8 @@ void main() {
     'Restored and resumed sessions remain covered after cancellation',
     (t) async {
       final auth = _Auth();
-      final m = Tracker(api: _Api()..locked = true, deviceAuth: auth);
+      final api = _Api()..locked = true;
+      final m = Tracker(api: api, deviceAuth: auth);
       await m.reload();
       t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await t.pumpWidget(
@@ -236,6 +348,13 @@ void main() {
       expect(auth.attempts, 3);
       expect(find.text('My private habit'), findsNothing);
       expect(find.text('Unlock Habit+'), findsOneWidget);
+      expect(api.reads, 1);
+      api.name = 'Updated while locked';
+      auth.granted = true;
+      await t.tap(find.text('Unlock Habit+'));
+      await t.pumpAndSettle();
+      expect(api.reads, 2);
+      expect(m.displayName, 'Updated while locked');
     },
   );
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Font Awesome Free 7 fire-flame-curved by Fonticons, Inc.
+     https://fontawesome.com/license/free (CC BY 4.0), centered and recolored for Habit+. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1174" android:viewportHeight="1174">
+    <group android:translateX="331" android:translateY="331">
+        <path android:fillColor="#FFDE66" android:pathData="M218 30L234 9C238 3 244 0 251 0C262 0 272 10 272 21L272 43C272 57 277 69 287 78L372 159C420 206 448 270 448 338C448 434 370 512 274 512L256 512C150 512 64 426 64 320L64 316C64 267 83 221 118 186L121 183C126 178 131 176 137 176C150 176 160 186 160 199L160 288C160 323 189 352 224 352C259 352 288 323 288 288L288 284C288 266 281 249 268 236L230 198C206 174 192 141 192 107C192 79 201 52 218 30Z" />
+    </group>
+</vector>

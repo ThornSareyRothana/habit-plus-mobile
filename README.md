@@ -1,0 +1,84 @@
+# Habit+
+
+Flutter implementation of the [Habit+ Figma prototype](https://www.figma.com/proto/kwZ1dHuYQXDqozzxzwuxmw/Untitled?node-id=49-1420&starting-point-node-id=13%3A72).
+
+## Run
+
+Habit+ uses Flutter, a Laravel 13 API and PostgreSQL. Open two terminals from the project root on this Mac.
+
+```sh
+cd habit_tracker_api
+./dev
+```
+
+```sh
+cd habit_tracker_app
+flutter pub get
+flutter run
+```
+
+Use **Register** with an email and a password of at least eight characters. A new account starts empty. The default debug API address is `http://127.0.0.1:8000/api/v1` in the iOS simulator and `http://10.0.2.2:8000/api/v1` in the Android emulator. A physical device needs a reachable server. Pass its full API address with `flutter run --dart-define=API_URL=https://your-host.example/api/v1`. Profile and release builds require HTTPS.
+
+A Sanctum bearer token is stored in secure device storage. The app reads the profile and habits on sign-in or session restoration. Use **Profile → Refresh from server** to see changes from another device. Online changes require a connection and are applied after the server confirms them. **Log out** revokes the current token.
+
+Use `flutter run --dart-define=DEMO=true` for the original local demo with simulated sign-in and `flutter run --dart-define=GREEN=true` for the separate green preview. These modes use their existing SharedPreferences data and never upload it to accounts.
+
+## Project structure
+
+Start in `lib/main.dart` for startup or open a feature folder to work on a screen.
+
+```text
+lib/
+  main.dart
+  app/                  App configuration, routes and tab navigation
+  core/
+    context_extensions.dart
+    api/                  HTTP client and token storage
+    localization/       Translations
+    models/             Habit data and schedule rules
+    state/              Account state, demo persistence and session
+    theme/              Colors, typography and Flutter theme
+    utils/              Date helpers
+    widgets/            Components shared across features
+  features/
+    auth/               Splash, login and registration
+    habits/             Today, new habit, habit list and notes
+    analytics/          Streaks, trends and weekly chart
+    settings/           Profile, languages and privacy
+    data_export/        Export screen and file generation
+assets/
+  fonts/
+  images/
+test/
+  app/                  Navigation and screen flows
+  core/                 Tracker behavior and persistence
+  features/             Feature-specific tests
+```
+
+Use `*_screen.dart` for screens. Keep widgets used by one feature in that feature’s `widgets/` folder. Both color variants live alongside each other in the relevant feature folders.
+
+## Interactions
+
+- **Today** shows habits scheduled for this day. Tap a card to check it off or undo it. Long-press to read the reminder time and schedule or edit a note. Online accounts can also edit habit details or delete the habit after confirmation. **See all** includes habits scheduled for other days.
+- **Add** saves a habit, its category, icon, reminder time and selected days. The local demo starts with four of six habits checked off.
+- **Status** shows the past seven days by weekday and current streaks in scheduled days. The purple highlight indicates today.
+- **Profile** opens Settings. Tap the pencil beside the avatar to edit your display name or choose a photo. Save updates Profile and Today. Reset photo restores the default avatar. Change water units, switch the main labels between English, Khmer, Korean, Chinese and Japanese, or open Privacy & Security. Some secondary text, the sign-in flow and the separate green preview remain in English.
+- **Export My Data** creates a CSV, JSON or PDF for the chosen range. Water intake is counted as check-ins on habits with “water” in their name. Use CSV or JSON for non-Latin text. The export stays in memory until you leave the screen, save it or share it.
+- **Delete account** permanently removes the account, profile, habits, history and access tokens after confirmation. In demo mode it clears only local preview data. It does not delete any files previously exported.
+
+Reminders, notification switches, app locking, recent-app privacy and usage analytics are saved preferences only. The app does not schedule alerts, enforce a lock, blur app previews or transmit analytics. Use test data.
+
+## Checks
+
+```sh
+flutter analyze
+flutter test
+# With the API running on a disposable simulator or emulator
+flutter test integration_test/account_test.dart
+```
+
+Use a fresh simulator for the integration test. Flutter may uninstall the app after the test and remove that simulator’s local demo data. The test creates a temporary account and deletes it at the end.
+
+The widget tests cover the primary flow, small-screen layouts and the green variant. Other checks cover local storage, day changes and the three file formats.
+
+The bundled Inter and Inria Serif fonts have licenses in `assets/fonts`. The profile photo comes from the linked design.

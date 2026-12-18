@@ -1,0 +1,39 @@
+name: habit_tracker_app
+description: Habit+ mobile habit tracker
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ^3.12.2
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  font_awesome_flutter: ^11.0.0
+  shared_preferences: ^2.5.3
+  file_picker: ^10.3.10
+  image_picker: ^1.2.3
+  share_plus: ^12.0.1
+  pdf: ^3.11.3
+  dio: ^5.11.1
+  flutter_secure_storage: ^10.3.4
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/avatar.jpg
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/InriaSerif-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Inria
+      fonts:
+        - asset: assets/fonts/InriaSerif-Regular.ttf
+        - asset: assets/fonts/InriaSerif-Bold.ttf
+          weight: 700

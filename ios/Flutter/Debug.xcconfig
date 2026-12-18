@@ -1,0 +1,8 @@
+#include "Generated.xcconfig"
+
+// Xcode 27 lipo rejects Flutter's multi-architecture verification command.
+// Build debug simulators for the host CPU. Device builds keep Xcode defaults.
+SIMULATOR_CPU_arm64e = arm64
+SIMULATOR_CPU_arm64 = arm64
+SIMULATOR_CPU_x86_64 = x86_64
+ARCHS[sdk=iphonesimulator*] = $(SIMULATOR_CPU_$(NATIVE_ARCH_ACTUAL))

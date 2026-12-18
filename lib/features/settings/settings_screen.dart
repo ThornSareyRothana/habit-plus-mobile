@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:habit_tracker_app/app/routes.dart';
 import 'package:habit_tracker_app/core/context_extensions.dart';
 import 'package:habit_tracker_app/core/theme/app_theme.dart';
+import 'package:habit_tracker_app/core/state/reminders.dart';
 import 'package:habit_tracker_app/core/widgets/avatar.dart';
 import 'package:habit_tracker_app/core/widgets/panel.dart';
 import 'package:habit_tracker_app/features/data_export/export_screen.dart';
@@ -111,10 +112,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Icons.notifications_none,
           flag: 'notifications',
         ),
-        const SettingRow(
+        if (m.online &&
+            m.flags['notifications']! &&
+            m.reminderStatus.message != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              children: [
+                Text(m.reminderStatus.message!, style: font(13)),
+                if (m.reminderStatus != ReminderStatus.limited)
+                  TextButton(
+                    onPressed: () => context.saveChange(
+                      () => m.syncReminders(
+                        request: true,
+                        precise: m.reminderStatus == ReminderStatus.approximate,
+                      ),
+                    ),
+                    child: Text(
+                      m.reminderStatus == ReminderStatus.approximate
+                          ? 'Allow precise alarms'
+                          : 'Check notification permission',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        SettingRow(
           'Quiet Hours Mode',
           Icons.nightlight_outlined,
           flag: 'quiet',
+          note: m.online ? 'Skip reminders from 10 PM to 7 AM' : null,
         ),
         SettingRow(
           'Water Intake Units',

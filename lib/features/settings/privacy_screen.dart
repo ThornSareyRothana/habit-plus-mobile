@@ -92,14 +92,15 @@ class PrivacyScreen extends StatelessWidget {
                   'App Lock',
                   Icons.lock_outline,
                   flag: 'lock',
-                  note: 'Ask for Face ID or passcode when opening',
+                  note:
+                      'Use biometrics or your device passcode when opening Habit+',
                 ),
                 Divider(),
                 SettingRow(
                   'Hide in app switcher',
                   Icons.visibility_outlined,
                   flag: 'hide',
-                  note: 'Blur Habitual in recent apps',
+                  note: 'Cover Habit+ when you leave the app',
                 ),
               ],
             ),
@@ -127,7 +128,7 @@ class PrivacyScreen extends StatelessWidget {
           Text(
             context.tr(
               context.model.online
-                  ? 'These switches save preferences only. Device security and analytics are not connected.'
+                  ? 'App Lock also hides habit names in reminders. Analytics sharing is a saved preference only.'
                   : 'Demo only. Device security and analytics are not connected.',
             ),
             style: font(13, color: Colors.black54),

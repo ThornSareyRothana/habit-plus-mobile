@@ -31,7 +31,7 @@ class SettingRow extends StatelessWidget {
           !context.mounted) {
         return;
       }
-      if (v) {
+      if (v && (!m.online || flag == 'analytics')) {
         context.message('Preference saved. Device services are not connected.');
       }
     }

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_tracker_app/app/habit_app.dart';
 import 'package:habit_tracker_app/core/api/habit_api.dart';
 import 'package:habit_tracker_app/core/state/tracker.dart';
+import 'package:habit_tracker_app/core/state/reminders.dart';
+import 'package:habit_tracker_app/core/state/device_auth.dart';
 import 'package:integration_test/integration_test.dart';
 
 void main() {
@@ -23,6 +25,17 @@ void main() {
     }
 
     Future<void> tap(String label) async {
+      // Lazy lists do not build off-screen controls until scrolled.
+      for (
+        var i = 0;
+        i < 4 &&
+            find.text(label).evaluate().isEmpty &&
+            find.byType(ListView).evaluate().isNotEmpty;
+        i++
+      ) {
+        await t.drag(find.byType(ListView).last, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
       final text = find.text(label).last;
       await t.ensureVisible(text);
       await t.pumpAndSettle();
@@ -54,19 +67,28 @@ void main() {
     await t.enterText(find.byType(TextFormField), 'Bach');
     await tap('Edit habit');
     await t.enterText(find.byType(TextField).first, 'Play piano');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
     await tap('Save changes');
     await waitFor('Play piano');
     expect(model.done, 1);
     await model.preference('unit', 2);
     await model.saveProfile('Pianist', null);
-    final restored = Tracker(api: testApi());
+    final restored = Tracker(
+      api: testApi(),
+      reminders: Reminders(),
+      deviceAuth: DeviceAuth(),
+    );
     expect(await restored.api!.restore(), isTrue);
     await restored.reload();
+    expect(restored.reminderStatus, isNot(ReminderStatus.failed));
     expect(restored.done, 1);
     expect(restored.best, 1);
     expect(restored.unit, 2);
     expect(restored.displayName, 'Pianist');
     expect(restored.habits.single.note, 'Bach');
+    await restored.preference('notifications', false);
+    expect(restored.reminderStatus, ReminderStatus.off);
     await tap('Profile');
     await tap('Log out');
     await waitFor('Login');

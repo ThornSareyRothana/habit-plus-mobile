@@ -66,7 +66,9 @@ Use `*_screen.dart` for screens. Keep widgets used by one feature in that featur
 - **Export My Data** creates a CSV, JSON or PDF for the chosen range. Water intake is counted as check-ins on habits with “water” in their name. Use CSV or JSON for non-Latin text. The export stays in memory until you leave the screen, save it or share it.
 - **Delete account** permanently removes the account, profile, habits, history and access tokens after confirmation. In demo mode it clears only local preview data. It does not delete any files previously exported.
 
-Reminders, notification switches, app locking, recent-app privacy and usage analytics are saved preferences only. The app does not schedule alerts, enforce a lock, blur app previews or transmit analytics. Use test data.
+For the regular app with a Laravel account, use **Profile → Daily Notifications** and allow system alerts. Reminders repeat at the selected local time on scheduled days. Quiet Hours skips reminders from 10 PM until 7 AM. If Android reports that reminders may be delayed, choose **Allow precise alarms**. Refresh from the server after an admin edits habits. Logging out cancels this device’s reminders.
+
+**Profile → Privacy & Security → App Lock** requires device verification when enabled or disabled, on session restoration and when returning from the background. Set up a device passcode or biometrics first. App Lock also hides habit names in notifications. Usage analytics is a preference only. The separate DEMO and GREEN modes do not connect to device authentication or notifications.
 
 ## Checks
 
@@ -75,6 +77,8 @@ flutter analyze
 flutter test
 # With the API running on a disposable simulator or emulator
 flutter test integration_test/account_test.dart
+# On a disposable iOS simulator only
+flutter test integration_test/reminders_test.dart
 ```
 
 Use a fresh simulator for the integration test. Flutter may uninstall the app after the test and remove that simulator’s local demo data. The test creates a temporary account and deletes it at the end.

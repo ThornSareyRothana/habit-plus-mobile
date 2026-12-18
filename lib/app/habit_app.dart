@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:habit_tracker_app/app/home_shell.dart';
+import 'package:habit_tracker_app/app/lock_gate.dart';
 import 'package:habit_tracker_app/app/routes.dart';
 import 'package:habit_tracker_app/core/state/session.dart';
 import 'package:habit_tracker_app/core/state/tracker.dart';
@@ -21,7 +22,7 @@ class HabitApp extends StatelessWidget {
       theme: appTheme(green: model.green),
       builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
-        child: child!,
+        child: LockGate(child: child!),
       ),
       home: model.green
           ? const HomeShell()

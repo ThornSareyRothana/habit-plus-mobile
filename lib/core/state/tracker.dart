@@ -6,10 +6,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:habit_tracker_app/core/api/habit_api.dart';
 import 'package:habit_tracker_app/core/models/habit.dart';
 import 'package:habit_tracker_app/core/utils/dates.dart';
+import 'package:habit_tracker_app/core/state/device_auth.dart';
+import 'package:habit_tracker_app/core/state/reminders.dart';
 
 class Tracker extends ChangeNotifier {
-  Tracker({this.api, this.prefs, this.green = false, DateTime? now})
-    : today = day(now ?? DateTime.now()) {
+  Tracker({
+    this.api,
+    this.prefs,
+    this.reminders,
+    this.deviceAuth,
+    this.green = false,
+    DateTime? now,
+  }) : today = day(now ?? DateTime.now()) {
     if (api != null) return;
     final profile = prefs?.getString(_profileKey);
     if (profile != null) {
@@ -60,6 +68,59 @@ class Tracker extends ChangeNotifier {
   final HabitApi? api;
   bool get online => api != null;
   String? email;
+  final DeviceAuth? deviceAuth;
+  final Reminders? reminders;
+  bool _locked = false;
+  bool get locked => _locked;
+  ReminderStatus reminderStatus = ReminderStatus.ready;
+  Future<void> _reminderQueue = Future.value();
+
+  void lock() {
+    if (online && flags['lock']! && !_locked) {
+      _locked = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _verify(String reason) async {
+    final auth = deviceAuth;
+    if (auth == null) {
+      throw const ApiError('Device authentication is unavailable.');
+    }
+    await auth.verify(reason);
+  }
+
+  Future<void> unlock() async {
+    if (!_locked) return;
+    await _verify('Unlock Habit+ to view your habits');
+    _locked = false;
+    notifyListeners();
+  }
+
+  Future<void> syncReminders({bool request = false, bool precise = false}) {
+    final service = reminders;
+    if (service == null) return Future.value();
+    // A permission prompt can resume the app during an earlier sync.
+    // Serialize updates so that sign-out always clears the final schedule.
+    return _reminderQueue = _reminderQueue.then((_) async {
+      final previous = reminderStatus;
+      try {
+        reminderStatus = await service.sync(
+          List.of(habits),
+          enabled: email != null && flags['notifications']!,
+          quiet: flags['quiet']!,
+          private: flags['lock']!,
+          request: request,
+          precise: precise,
+        );
+      } catch (error) {
+        debugPrint('Reminder scheduling failed: ${error.runtimeType}');
+        reminderStatus = ReminderStatus.failed;
+      }
+      if (previous != reminderStatus) notifyListeners();
+    });
+  }
+
   bool _writing = false;
 
   Future<void> perform(Future<void> Function() action) async {
@@ -70,7 +131,10 @@ class Tracker extends ChangeNotifier {
     try {
       await action();
     } on ApiError catch (e) {
-      if (e.expired) _reset();
+      if (e.expired) {
+        _reset();
+        await syncReminders();
+      }
       rethrow;
     } finally {
       _writing = false;
@@ -81,6 +145,7 @@ class Tracker extends ChangeNotifier {
     final account = await api!.request('GET', '/me');
     final list = await api!.request('GET', '/habits');
     final loaded = [for (final item in list['data']) Habit.fromJson(item)];
+    final needsLock = email != account['email'] || !flags['lock']!;
     _displayName = account['name'];
     email = account['email'];
     _avatar = account['photo'] == null ? null : base64Decode(account['photo']);
@@ -88,10 +153,12 @@ class Tracker extends ChangeNotifier {
     language = settings['language'];
     unit = settings['unit'];
     flags.updateAll((key, _) => settings[key] as bool);
+    _locked = flags['lock']! && (needsLock || _locked);
     habits
       ..clear()
       ..addAll(loaded);
     notifyListeners();
+    await syncReminders();
   }
 
   Future<void> signOut({bool delete = false}) async {
@@ -104,6 +171,7 @@ class Tracker extends ChangeNotifier {
       await api!.forget();
     }
     clear();
+    await syncReminders();
   }
 
   Future<void> saveHabit(Habit habit) async {
@@ -114,6 +182,8 @@ class Tracker extends ChangeNotifier {
         id == null ? '/habits' : '/habits/$id',
         habit.toJson()
           ..remove('dates')
+          ..remove('schedule_history')
+          ..['utc_offset'] = DateTime.now().timeZoneOffset.inMinutes
           ..['created'] = dateLabel(habit.created),
       );
       habit = Habit.fromJson(result['data']);
@@ -124,6 +194,7 @@ class Tracker extends ChangeNotifier {
       habits[habits.indexWhere((h) => h.id == id)] = habit;
     }
     save();
+    await syncReminders(request: true);
   }
 
   Future<void> changeNote(Habit habit, String note) async {
@@ -138,9 +209,17 @@ class Tracker extends ChangeNotifier {
     if (api != null) await api!.request('DELETE', '/habits/${habit.id}');
     habits.remove(habit);
     save();
+    await syncReminders();
   }
 
   Future<void> preference(String key, Object value) async {
+    if (online && key == 'lock') {
+      await _verify(
+        value == true
+            ? 'Enable App Lock for Habit+'
+            : 'Turn off App Lock for Habit+',
+      );
+    }
     if (api != null) {
       await api!.request('PATCH', '/me', {
         'settings': {key: value},
@@ -154,6 +233,9 @@ class Tracker extends ChangeNotifier {
       flags[key] = value as bool;
     }
     save();
+    if (key == 'notifications' || key == 'quiet' || key == 'lock') {
+      await syncReminders(request: key == 'notifications' && value == true);
+    }
   }
 
   final bool green;
@@ -249,6 +331,7 @@ class Tracker extends ChangeNotifier {
   }
 
   void _reset() {
+    _locked = false;
     email = null;
     _displayName = null;
     _avatar = null;

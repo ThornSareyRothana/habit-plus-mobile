@@ -87,6 +87,9 @@ class _NewHabitScreenState extends State<NewHabitScreen> {
     if (!mounted) return;
     setState(() => saving = false);
     if (!saved) return;
+    if (m.online && m.reminderStatus.message != null) {
+      context.message(m.reminderStatus.message!);
+    }
     if (original != null) {
       widget.finish();
       return;

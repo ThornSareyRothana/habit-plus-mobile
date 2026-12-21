@@ -70,6 +70,14 @@ For the regular app with a Laravel account, use **Profile → Daily Notification
 
 **Profile → Privacy & Security → App Lock** requires device verification when enabled or disabled, on session restoration and when returning from the background. Set up a device passcode or biometrics first. App Lock also hides habit names in notifications. If you cannot verify, use **Log out** on the lock screen. Offline recovery clears the saved login on this device. The server token may remain valid until revoked. Usage analytics is a preference only. The separate DEMO and GREEN modes do not connect to device authentication or notifications.
 
+## Recent fixes
+
+Habit details list each selected weekday individually (for example, Mon, Wed) rather than implying a continuous range.
+
+Export shows an in-progress indicator and prevents duplicate Save or Share requests while the native dialog is open. Done is disabled until the dialog resolves.
+
+Verified on the iPhone simulator with a Mon/Wed habit and Save/Share dialog cancellation. `flutter test` passed and `flutter analyze` reported no issues.
+
 ## Checks
 
 ```sh

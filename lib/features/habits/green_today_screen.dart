@@ -5,6 +5,7 @@ import 'package:habit_tracker_app/core/theme/app_theme.dart';
 import 'package:habit_tracker_app/core/widgets/avatar.dart';
 import 'package:habit_tracker_app/core/widgets/panel.dart';
 import 'package:habit_tracker_app/features/habits/habit_icons.dart';
+import 'package:habit_tracker_app/features/habits/time_greeting.dart';
 import 'package:habit_tracker_app/features/habits/widgets/habit_dialog.dart';
 
 class GreenTodayScreen extends StatelessWidget {
@@ -28,8 +29,7 @@ class GreenTodayScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      context.tr('Good morning'),
+                    TimeGreeting(
                       style: font(12, color: Colors.black54),
                     ),
                     Text(

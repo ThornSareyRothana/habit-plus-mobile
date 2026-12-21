@@ -61,8 +61,10 @@ class _ExportScreenState extends State<ExportScreen> {
       context.message('Could not create your export.');
     }
   }
-
+  bool delivering = false;
   Future<void> deliver(bool share) async {
+    if (delivering) return;
+    setState(() => delivering = true);
     try {
       if (share) {
         final box = context.findRenderObject()! as RenderBox;
@@ -96,6 +98,8 @@ class _ExportScreenState extends State<ExportScreen> {
       }
     } catch (e) {
       if (mounted) context.message('Could not open the file dialog.');
+    } finally {
+      if (mounted) setState(() => delivering = false);
     }
   }
 
@@ -253,11 +257,11 @@ class _ExportScreenState extends State<ExportScreen> {
                 ],
                 const Spacer(flex: 2),
                 if (ready) ...[
-                  ActionButton('Save to Files', () => deliver(false)),
+                  if (delivering) const Center(child: CircularProgressIndicator()) else ActionButton('Save to Files', () => deliver(false)),
                   const SizedBox(height: 14),
-                  ActionButton('Share', () => deliver(true), secondary: true),
+                  if (!delivering) ActionButton('Share', () => deliver(true), secondary: true),
                   TextButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: delivering ? null : () => Navigator.pop(context),
                     child: Text(context.tr('Done')),
                   ),
                 ] else

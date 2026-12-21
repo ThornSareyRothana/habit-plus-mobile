@@ -11,7 +11,7 @@ Future<void> showHabit(BuildContext context, Habit habit) async {
     hour: habit.reminder ~/ 60,
     minute: habit.reminder % 60,
   );
-  final days = habit.days.map(context.weekday).join(' · ');
+  final days = habit.days.map(context.weekday).join(', ');
   var note = habit.note;
   final saved = await showDialog<String>(
     context: context,

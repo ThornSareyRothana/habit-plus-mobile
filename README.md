@@ -2,9 +2,19 @@
 
 Flutter implementation of the [Habit+ Figma prototype](https://www.figma.com/proto/kwZ1dHuYQXDqozzxzwuxmw/Untitled?node-id=49-1420&starting-point-node-id=13%3A72).
 
+## Overview
+
+Habit+ is a Flutter habit tracker for iOS and Android. It supports scheduled habits, daily check-ins, statistics and streaks, local reminders, and profile preferences. The signed-in app uses a Laravel API with Sanctum authentication and PostgreSQL.
+
+## Repositories and prerequisites
+
+This repository contains the mobile app. The companion [Habit+ API](https://github.com/ThornSareyRothana/habit-plus-backend) provides authentication, habit data, statistics and an admin dashboard; its README describes backend setup, endpoints and tests.
+
+Install the Flutter SDK and the toolchain for your target: Xcode and CocoaPods for iOS, or the Android SDK and an emulator for Android. The API requires PHP, Composer and PostgreSQL. For a fresh backend checkout, follow its README to configure the database and run migrations. Keep environment files and credentials private.
+
 ## Run
 
-Habit+ uses Flutter, a Laravel 13 API and PostgreSQL. Open two terminals from the project root on this Mac.
+On this Mac, place `habit_tracker_app` and `habit_tracker_api` side by side and open two terminals from their common parent. The API's `./dev` helper starts the configured local PostgreSQL cluster and server. For a fresh checkout or another machine, use the backend README's setup instructions instead.
 
 ```sh
 cd habit_tracker_api
@@ -22,6 +32,12 @@ Use **Register** with an email and a password of at least eight characters. A ne
 A Sanctum bearer token is stored in secure device storage. The app reads the profile and habits on sign-in or session restoration. Use **Profile → Refresh from server** to see changes from another device. Online changes require a connection and are applied after the server confirms them. **Log out** revokes the current token.
 
 Use `flutter run --dart-define=DEMO=true` for the original local demo with simulated sign-in and `flutter run --dart-define=GREEN=true` for the separate green preview. These modes use their existing SharedPreferences data and never upload it to accounts.
+
+## API integration
+
+The signed-in app uses the versioned `/api/v1` API. Registration and login issue a Sanctum token; authenticated routes cover the profile (`/me`), habits, dated completions and statistics. See the API README for methods, request bodies and response details.
+
+If sign-in or sync fails, check that the API is running and that `/up` responds on the host. Verify that `API_URL` is reachable from the simulator, emulator or device, and use HTTPS for profile and release builds. Online changes are applied after the server confirms them.
 
 ## Project structure
 
